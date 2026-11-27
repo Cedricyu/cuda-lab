@@ -1,0 +1,7 @@
+build/
+problems/*/tests/
+
+# 自己寫的解答不進版本控制
+problems/*/solution.cu
+
+__pycache__/
