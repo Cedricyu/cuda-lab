@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""07 光線追蹤示範：用你的 solve() 畫一張場景，存成 PNG。
+"""08 光線追蹤示範：用你的 solve() 畫一張場景，存成 PNG。
 
 用法（在 cuda-lab/ 底下執行）：
-  python3 problems/07_raytrace/demo.py                                # 用你的 solution.cu
-  python3 problems/07_raytrace/demo.py --sol solutions/07_raytrace.cu # 用參考解
-  python3 problems/07_raytrace/demo.py --cpu                          # 用 CPU 參考解
-  python3 problems/07_raytrace/demo.py --spheres 2000 --seed 7 --width 1920 --height 1080
+  python3 problems/08_raytrace/demo.py                                # 用你的 solution.cu
+  python3 problems/08_raytrace/demo.py --sol solutions/08_raytrace.cu # 用參考解
+  python3 problems/08_raytrace/demo.py --cpu                          # 用 CPU 參考解
+  python3 problems/08_raytrace/demo.py --spheres 2000 --seed 7 --width 1920 --height 1080
 
-輸出：build/demo_07/render.png（另外會把跟正確答案不一樣的像素標成紅色，存成 diff.png）
+輸出：build/demo_08/render.png（另外會把跟正確答案不一樣的像素標成紅色，存成 diff.png）
 """
 import argparse
 import subprocess
@@ -24,10 +24,10 @@ import judge  # noqa: E402
 
 
 def build(cpu, sol):
-    p = next(q for q in judge.PROBLEMS if q.pid == "07_raytrace")
+    p = next(q for q in judge.PROBLEMS if q.pid == "08_raytrace")
     judge.BUILD.mkdir(exist_ok=True)
     if cpu:
-        exe = judge.BUILD / "07_raytrace_cpu"
+        exe = judge.BUILD / "08_raytrace_cpu"
         r = judge.run(["g++", "-O2", "-std=c++17", f"-I{judge.COMMON}", str(HERE / "cpu_ref.cpp"), "-o", str(exe)])
     else:
         exe, r = judge.build_solution(p, sol)
@@ -44,14 +44,14 @@ def render(exe, inp, outp, W, H):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="07 光線追蹤示範")
+    ap = argparse.ArgumentParser(description="08 光線追蹤示範")
     ap.add_argument("--sol", type=Path, default=HERE / "solution.cu")
     ap.add_argument("--cpu", action="store_true", help="改用 CPU 參考解")
     ap.add_argument("--width", type=int, default=1280)
     ap.add_argument("--height", type=int, default=720)
     ap.add_argument("--spheres", type=int, default=512)
     ap.add_argument("--seed", type=int, default=7005)
-    ap.add_argument("--out", type=Path, default=judge.BUILD / "demo_07")
+    ap.add_argument("--out", type=Path, default=judge.BUILD / "demo_08")
     args = ap.parse_args()
 
     W, H, S = args.width, args.height, args.spheres

@@ -54,6 +54,7 @@ class Problem:
     cases: list = field(default_factory=list)
     rtol: float = 0.0
     atol: float = 0.0
+    nvcc_flags: list = field(default_factory=list)  # 這題額外的編譯選項
     max_bad_frac: float = 0.0  # 允許超出誤差的元素比例（光線追蹤在球的輪廓上，浮點誤差可能讓「打到／沒打到」翻轉）
 
 
@@ -138,6 +139,23 @@ def gen_scene(W, H, S):
     return g
 
 
+def gen_mandel(W, H, max_iter, cx, cy, width):
+    # 畫面中心 (cx, cy)、橫向寬度 width；輸入存的是左上角 (x0, y0) 和每個像素的大小 scale
+    def g(rng):
+        scale = width / W
+        x0 = cx - width / 2
+        y0 = cy + scale * H / 2
+        return (i32(W) + i32(H) + i32(max_iter)
+                + np.array([x0, y0, scale], dtype=np.float32).tobytes())
+    return g
+
+
+def gen_stream(n, iters):
+    def g(rng):
+        return i32(n) + i32(iters) + rng.random(n, dtype=np.float32).tobytes()
+    return g
+
+
 PROBLEMS = [
     Problem("01_vector_add", "向量加法", "float32", pass_speedup=10, star_speedup=25,
             rtol=1e-6, atol=1e-6, cases=[
@@ -175,7 +193,17 @@ PROBLEMS = [
         Case("mid", "n = 1,000,003", gen_ints(1_000_003, -3, 10)),
         Case("perf", "n = 16,777,216", gen_ints(1 << 24, -3, 10), perf=True),
     ]),
-    Problem("06_conv2d", "影像濾波", "float32", pass_speedup=100, star_speedup=700,
+    # 碎形的邊界是混沌的：乘加被合併成 FMA（少一次捨入）就會讓迭代次數整個不同，
+    # 所以關掉 FMA，GPU 的每一步運算都跟 CPU 一樣，答案可以逐一比對
+    Problem("06_mandelbrot", "Mandelbrot 碎形", "int32", pass_speedup=500, star_speedup=3500,
+            nvcc_flags=["-fmad=false"], cases=[
+                Case("n1", "1×1，在集合裡面（跑滿 max_iter）", gen_mandel(1, 1, 100, -0.2, 0.0, 0.01)),
+                Case("small", "64×48，整個集合，max_iter = 100", gen_mandel(64, 48, 100, -0.7, 0.0, 3.0)),
+                Case("thin", "3×1000，又窄又高", gen_mandel(3, 1000, 200, -0.7, 0.0, 0.01)),
+                Case("odd", "333×199，放大海馬谷，max_iter = 500", gen_mandel(333, 199, 500, -0.745, 0.11, 0.02)),
+                Case("perf", "1920×1080，整個集合，max_iter = 1024", gen_mandel(1920, 1080, 1024, -0.65, 0.0, 3.6), perf=True),
+            ]),
+    Problem("07_conv2d", "影像濾波", "float32", pass_speedup=100, star_speedup=700,
             rtol=1e-4, atol=1e-4, cases=[
                 Case("n1", "1×1，3×3 濾波器", gen_conv(1, 1, 1)),
                 Case("small", "17×23，3×3 濾波器", gen_conv(17, 23, 1)),
@@ -184,7 +212,7 @@ PROBLEMS = [
                 Case("odd", "1000×777，5×5 濾波器（不是 tile 大小的倍數）", gen_conv(1000, 777, 2)),
                 Case("perf", "4096×4096，7×7 濾波器", gen_conv(4096, 4096, 3), perf=True),
             ]),
-    Problem("07_raytrace", "光線追蹤", "float32", pass_speedup=150, star_speedup=3000,
+    Problem("08_raytrace", "光線追蹤", "float32", pass_speedup=150, star_speedup=3000,
             rtol=1e-3, atol=1e-3, max_bad_frac=0.0005, cases=[
                 Case("n1", "1×1，1 顆球", gen_scene(1, 1, 1)),
                 Case("empty", "37×19，0 顆球（只有天空）", gen_scene(37, 19, 0)),
@@ -192,6 +220,14 @@ PROBLEMS = [
                 Case("odd", "333×111，50 顆球（不是 block 大小的倍數）", gen_scene(333, 111, 50)),
                 Case("many", "320×240，2048 顆球（球的數量上限）", gen_scene(320, 240, 2048)),
                 Case("perf", "1280×720，512 顆球", gen_scene(1280, 720, 512), perf=True),
+            ]),
+    Problem("09_streams", "CUDA stream", "float32", pass_speedup=100, star_speedup=190,
+            rtol=1e-4, atol=1e-5, cases=[
+                Case("n1", "n = 1", gen_stream(1, 10)),
+                Case("small", "n = 1000，iters = 100", gen_stream(1000, 100)),
+                Case("zero", "n = 777，iters = 0（輸出等於輸入）", gen_stream(777, 0)),
+                Case("odd", "n = 1,000,003，iters = 64（切不整齊）", gen_stream(1_000_003, 64)),
+                Case("perf", "n = 4,194,304，iters = 2048", gen_stream(1 << 22, 2048), perf=True),
             ]),
 ]
 
@@ -249,7 +285,7 @@ def build_solution(p, sol_path):
     BUILD.mkdir(exist_ok=True)
     exe = BUILD / p.pid
     harness = ROOT / "problems" / p.pid / "harness.cu"
-    cmd = ["nvcc", "-O2", "-std=c++17", "-arch=native", "-lineinfo", f"-I{COMMON}",
+    cmd = ["nvcc", "-O2", "-std=c++17", "-arch=native", "-lineinfo", *p.nvcc_flags, f"-I{COMMON}",
            f'-DSOLUTION_FILE="{sol_path.resolve()}"', str(harness), "-o", str(exe)]
     r = run(cmd, cwd=harness.parent)
     return exe, r
@@ -349,7 +385,10 @@ def resolve_selection(names):
         return PROBLEMS
     out = []
     for s in names:
-        hits = [p for p in PROBLEMS if p.pid.startswith(s.zfill(2)) or s in p.pid]
+        if s.isdigit():  # 題號：只比對開頭，不然 "0" 會比對到每一題
+            hits = [p for p in PROBLEMS if p.pid.startswith(s.zfill(2))]
+        else:
+            hits = [p for p in PROBLEMS if s in p.pid]
         if not hits:
             sys.exit(f"找不到題目：{s}（可用：{', '.join(p.pid for p in PROBLEMS)}）")
         out.extend(h for h in hits if h not in out)

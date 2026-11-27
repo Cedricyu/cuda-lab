@@ -1,4 +1,4 @@
-# 06 影像濾波（2D 卷積）
+# 07 影像濾波（2D 卷積）
 
 ```cpp
 void solve(const float* img, int H, int W, const float* filt, int R, float* out);
@@ -23,12 +23,12 @@ out[y*W + x] = Σ_{dy=-R..R} Σ_{dx=-R..R}  img[(y+dy)*W + (x+dx)] * filt[(dy+R)
 ![同一張照片套上 6 種濾波器](example.jpg)
 
 ```bash
-python3 problems/06_conv2d/demo.py            # 用你的 solution.cu 跑上面這幾種濾波器
-python3 problems/06_conv2d/demo.py --cpu      # 還沒寫 GPU 版時，先用 CPU 參考解看效果
-python3 problems/06_conv2d/demo.py --image 我的照片.jpg
+python3 problems/07_conv2d/demo.py            # 用你的 solution.cu 跑上面這幾種濾波器
+python3 problems/07_conv2d/demo.py --cpu      # 還沒寫 GPU 版時，先用 CPU 參考解看效果
+python3 problems/07_conv2d/demo.py --image 我的照片.jpg
 ```
 
-結果會存在 `build/demo_06/`。示範程式也會把你的輸出跟 numpy 算的答案比對，哪個濾波器算錯會直接標出來。預設的照片是 matplotlib 附的 Grace Hopper 肖像（公有領域）。
+結果會存在 `build/demo_07/`。示範程式也會把你的輸出跟 numpy 算的答案比對，哪個濾波器算錯會直接標出來。預設的照片是 matplotlib 附的 Grace Hopper 肖像（公有領域）。
 
 | 濾波器 | 長相 | 為什麼會有這個效果 |
 |---|---|---|

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""06 影像濾波示範：拿一張真的照片，用你的 solve() 套上幾種常見的濾波器，存成圖片看效果。
+"""07 影像濾波示範：拿一張真的照片，用你的 solve() 套上幾種常見的濾波器，存成圖片看效果。
 
 用法（在 cuda-lab/ 底下執行）：
-  python3 problems/06_conv2d/demo.py                       # 用你的 problems/06_conv2d/solution.cu
-  python3 problems/06_conv2d/demo.py --sol solutions/06_conv2d.cu   # 用參考解
-  python3 problems/06_conv2d/demo.py --cpu                 # 用 CPU 參考解（還沒寫 GPU 版時先看效果）
-  python3 problems/06_conv2d/demo.py --image 我的照片.jpg   # 換成自己的圖片
+  python3 problems/07_conv2d/demo.py                       # 用你的 problems/07_conv2d/solution.cu
+  python3 problems/07_conv2d/demo.py --sol solutions/07_conv2d.cu   # 用參考解
+  python3 problems/07_conv2d/demo.py --cpu                 # 用 CPU 參考解（還沒寫 GPU 版時先看效果）
+  python3 problems/07_conv2d/demo.py --image 我的照片.jpg   # 換成自己的圖片
 
-輸出在 build/demo_06/：每個濾波器一張 PNG，加上一張全部並排的 overview.png。
+輸出在 build/demo_07/：每個濾波器一張 PNG，加上一張全部並排的 overview.png。
 """
 import argparse
 import os
@@ -77,10 +77,10 @@ def numpy_conv(img, filt):
 
 
 def build(use_cpu, sol):
-    p = next(q for q in judge.PROBLEMS if q.pid == "06_conv2d")
+    p = next(q for q in judge.PROBLEMS if q.pid == "07_conv2d")
     judge.BUILD.mkdir(exist_ok=True)
     if use_cpu:
-        exe = judge.BUILD / "06_conv2d_cpu"
+        exe = judge.BUILD / "07_conv2d_cpu"
         r = judge.run(["g++", "-O2", "-std=c++17", f"-I{judge.COMMON}", str(HERE / "cpu_ref.cpp"), "-o", str(exe)])
     else:
         exe, r = judge.build_solution(p, sol)
@@ -113,12 +113,12 @@ def overview(tiles, path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="06 影像濾波示範")
+    ap = argparse.ArgumentParser(description="07 影像濾波示範")
     ap.add_argument("--image", type=Path, default=None, help="輸入圖片（預設是 matplotlib 附的 Grace Hopper 照片）")
     ap.add_argument("--sol", type=Path, default=HERE / "solution.cu", help="要用的 solution.cu")
     ap.add_argument("--cpu", action="store_true", help="改用 CPU 參考解")
     ap.add_argument("--max-side", type=int, default=600, help="圖片長邊縮到多少像素以內")
-    ap.add_argument("--out", type=Path, default=judge.BUILD / "demo_06")
+    ap.add_argument("--out", type=Path, default=judge.BUILD / "demo_07")
     args = ap.parse_args()
 
     src = args.image or default_image()

@@ -1,4 +1,4 @@
-// 參考解：06 影像濾波（constant memory 放濾波器 + shared memory tiling 含 halo + 每個 thread 算 4 個輸出）
+// 參考解：07 影像濾波（constant memory 放濾波器 + shared memory tiling 含 halo + 每個 thread 算 4 個輸出）
 #define TW 32           // 每個 block 負責 32×32 個輸出
 #define TH 32
 #define RPT 4           // 每個 thread 算同一欄、上下相鄰的 4 個輸出

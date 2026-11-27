@@ -1,4 +1,4 @@
-# 07 光線追蹤（Ray Tracing）
+# 08 光線追蹤（Ray Tracing）
 
 ```cpp
 void solve(const float* spheres, int S, int W, int H, float* out);
@@ -64,16 +64,16 @@ t = -b - sqrt(disc)；t > 1e-4   → 打到，距離 t
 ## 看自己畫出來的圖
 
 ```bash
-python3 problems/07_raytrace/demo.py          # 用你的 solution.cu 畫，存到 build/demo_07/render.png
-python3 problems/07_raytrace/demo.py --cpu    # 用 CPU 參考解畫
-python3 problems/07_raytrace/demo.py --spheres 2000 --width 1920 --height 1080 --seed 1
+python3 problems/08_raytrace/demo.py          # 用你的 solution.cu 畫，存到 build/demo_08/render.png
+python3 problems/08_raytrace/demo.py --cpu    # 用 CPU 參考解畫
+python3 problems/08_raytrace/demo.py --spheres 2000 --width 1920 --height 1080 --seed 1
 ```
 
 用你的 solution.cu 時，還會把跟正確答案不一樣的像素在 `diff.png` 裡標成紅色，很適合拿來除錯（例如畫面上下顛倒、陰影全部不見）。
 
 ## 提示
 
-- 天真版：每個像素一個 thread，跟第 4、6 題一樣用 2D block，每個 thread 把 S 顆球全部測一遍。這題每個像素彼此完全獨立，不需要 shared memory 也不需要 atomic 就能 AC，大約 **390x**
+- 天真版：每個像素一個 thread，跟第 4、6、7 題一樣用 2D block，每個 thread 把 S 顆球全部測一遍。這題每個像素彼此完全獨立，不需要 shared memory 也不需要 atomic 就能 AC，大約 **390x**
 - 這題的瓶頸跟前面幾題不一樣：不是記憶體頻寬，而是**計算量**。perf 每個像素要測 512 顆球、還要再射一條陰影光線，加起來大約 7 億次光線打球測試。把球放進 constant memory 或調 block 大小，幾乎沒有差別
 - 想快就要**少做事**：一個 16×16 的 block 只看得到畫面上的一小塊，那一小塊對應從相機出發的一個細長四角錐，絕大部分的球根本不在裡面
   - 整個 block 先一起把 S 顆球掃一遍，用「球心到四角錐四個側面的距離」判斷球是不是可能在裡面，把可能的球編號存進 **shared memory 的清單**（用 shared memory 的 `atomicAdd` 拿位置，第 3 題學過）
